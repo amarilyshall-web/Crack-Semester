@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bird's Daily Plan</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#ffe4ef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily Plan">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: calm, clear, one thing at a time
+   IDEA a train timetable: the day as a line of stops with times hanging on the left
+   PICTURE the day's timeline, blocks sized by real time, a red "now" line moving down it
+   COLOUR light pink ground always, lavender study, rose work, baby-blue travel, butter-yellow breaks, hot-pink now
+   TYPE Archivo wide 800 for times and titles + Archivo text
+   LAYOUT now card + due-tonight on top, day strip, then the timeline; one column on a phone */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light!important;--bg:#ffe4ef;--ink:#3a1630;--mute:#8a5a75;--line:#f7c6da;--card:#fff6fa;--pine:#9b7be0;--pineT:#efe6ff;--work:#f08a9a;--workT:#ffe0e5;--trav:#6aaee8;--travT:#ddeeff;--brk:#e6c44a;--brkT:#fff6c4;--selfT:#fffafc;--now:#ff3d8b}
+html,body{background:#ffe4ef!important;color:#3a1630!important}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,4vw) 60px}
+h1,h2,.big{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+.nw{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 16px;margin-bottom:14px}
+h1{font-size:clamp(28px,5vw,40px)}
+.sub{color:var(--mute);font-size:15px;margin-top:6px}
+.prog{width:min(260px,100%)}
+.prog b{font-size:15px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--pine);width:0}
+</style>
+<header class="top">
+  <div><h1>Bird's daily plan</h1><div class="sub">Networking (CST-1221). Everything due Thu Dec 17.</div></div>
+  <div class="prog"><b id="progTxt">0 of 0 tasks done</b><div class="bar"><i id="progBar"></i></div></div>
+</header>
+
+<style>
+.now{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;margin-bottom:18px}
+.panel{background:var(--card);border-radius:14px;padding:16px 18px}
+.lab{font-size:14px;color:var(--mute);font-weight:600}
+.nowT{font-size:clamp(24px,4vw,32px);margin:4px 0 6px}
+.nowM{font-size:16px}
+.nowM .big{font-size:20px;color:var(--now)}
+.pbar{height:8px;border-radius:5px;background:var(--line);overflow:hidden;margin:10px 0}
+.pbar i{display:block;height:100%;background:var(--now)}
+.next{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;font-size:16px}
+.due h2{font-size:20px;margin-bottom:8px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+.chk:first-of-type{border-top:0}
+.chk input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--pine);cursor:pointer}
+.chk.done span{text-decoration:line-through;color:var(--mute)}
+.chk small{display:block;color:var(--mute);font-size:13px}
+.allDone{color:var(--pine);font-weight:700;margin-top:6px}
+@media(max-width:640px){.now{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="now">
+  <div class="panel" id="nowCard"></div>
+  <div class="panel due" id="dueCard"></div>
+</section>
+
+<style>
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin:0 -2px 8px}
+.day{flex:none;scroll-snap-align:start;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:8px 12px;min-width:84px;min-height:44px;text-align:left;font:inherit;cursor:pointer}
+.day b{display:block;font-size:17px;font-stretch:112%}
+.day span{font-size:13px;color:var(--mute)}
+.day{background:var(--card)}
+.day.sel{border-color:var(--pine);background:var(--pine);color:#fff}
+.day.sel span{color:#fff;opacity:.9}
+.day.today b::after{content:" • today";font-size:12px;color:var(--now)}
+.day.full span{color:var(--pine)}
+.day:focus-visible,.jump:focus-visible{outline:3px solid var(--trav);outline-offset:2px}
+.dhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin:10px 0 14px}
+.dhead h2{font-size:clamp(24px,4vw,30px)}
+.jump{font:inherit;font-weight:700;border:2px solid var(--now);color:var(--now);background:none;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-bottom:12px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style>
+<nav class="days" id="days" aria-label="Pick a day"></nav>
+<div class="dhead"><h2 id="dTitle"></h2><button class="jump" id="jump" type="button">Jump to now</button></div>
+<div class="key"><span><i style="background:var(--pine)"></i>Schoolwork</span><span><i style="background:var(--work)"></i>Work</span><span><i style="background:var(--trav)"></i>Travel</span><span><i style="background:var(--brk)"></i>Break</span><span><i style="background:var(--mute)"></i>You time</span><span><i style="background:#3fb88a"></i>Online class (Mon + Wed)</span></div>
+
+<style>
+.tl{position:relative}
+.row{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px}
+.t{font-weight:800;font-stretch:112%;font-size:16px;text-align:right;padding-top:6px;white-space:nowrap}
+.blk{border-radius:10px;padding:6px 12px;margin-bottom:3px;border-left:6px solid;overflow:hidden;display:flex;gap:10px;align-items:flex-start}
+.blk .tt{font-weight:700}
+.blk .mt{font-size:13px;color:var(--mute)}
+.k-study{background:var(--pineT);border-color:var(--pine)}
+.k-work{background:var(--workT);border-color:var(--work)}
+.k-travel{background:var(--travT);border-color:var(--trav)}
+.k-break{background:var(--brkT);border-color:var(--brk)}
+.k-self{background:var(--selfT);border-color:var(--mute)}
+.blk input{width:22px;height:22px;flex:none;margin:2px 0 0;accent-color:var(--pine);cursor:pointer}
+.blk.done .tt{text-decoration:line-through}
+.ms .blk{background:none;border-left:0;padding:6px 0;align-items:center}
+.ms .tt{font-size:17px}
+.ms .pin{width:14px;height:14px;border-radius:50%;flex:none;border:3px solid var(--trav);background:var(--card)}
+.blk .mt{color:#7a4f66}
+.ms.m-done .pin{border-color:var(--pine);background:var(--pine)}
+.ms.m-self .pin{border-color:var(--mute)}
+.past .blk{opacity:.45}
+.cur .blk{outline:3px solid var(--now);outline-offset:1px}
+.nl{position:absolute;left:0;right:0;height:0;border-top:3px solid var(--now);z-index:2;pointer-events:none;transition:top .6s}
+.nl span{position:absolute;left:0;top:-13px;background:var(--now);color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.nl::after{content:"";position:absolute;left:94px;top:-8px;width:13px;height:13px;border-radius:50%;background:var(--now)}
+@media(max-width:600px){.row{grid-template-columns:70px minmax(0,1fr);gap:8px}.t{font-size:14px}.nl::after{left:74px}}
+.foot{margin-top:26px;font-size:14px;color:var(--mute)}
+.tl.hascls .row .blk{margin-right:132px}
+.cls{position:absolute;right:0;width:124px;background:#d9f7ec;border:2px dashed #3fb88a;border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.3;overflow:hidden;z-index:1}
+.cls b{display:block;font-size:15px;margin-bottom:2px}
+.cls small{display:block;margin-top:6px;font-size:13px;color:#2f6b55}
+.clsNote{margin-top:12px;background:#d9f7ec;border:2px dashed #3fb88a;border-radius:10px;padding:8px 12px;font-size:15px}
+@media(max-width:600px){.tl.hascls .row .blk{margin-right:96px}.cls{width:90px;padding:6px 7px;font-size:13px}.cls small{display:none}}
+</style>
+<div class="tl" id="tl"></div>
+<p class="foot">Checkmarks save in this browser. Times assume: call is 1 hr before the first show, you arrive 30 min before call to eat, the drive is 20 min, and getting ready takes 1 hr. Home is about 2 hrs after your last show starts.</p>
+</div>
+
+<script>
+{
+const SCALE=1.5,KEY='bird-npe-plan-v1';
+const toM=s=>{const[a,b]=s.split(':');return(+a)*60+(+b)};
+const fmt=m=>{m=Math.round(m);let h=Math.floor(m/60)%24,mm=m%60,ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+ap};
+const dur=m=>{m=Math.max(0,Math.round(m));const h=Math.floor(m/60),r=m%60;return h?(h+' hr'+(r?' '+r+' min':'')):r+' min'};
+const T=(id,mins,title,note)=>({id,mins,title,note});
+const DIN='DINNER';
+const LAB='Submit BOTH the saved .pka file and the Lab Report .docx';
+
+function addTasks(B,t,tasks){
+  tasks.forEach((x,i)=>{
+    if(x===DIN){B.push({k:'self',s:t,e:t+60,title:'Dinner break, away from the screen'});t+=60;return}
+    B.push({k:'study',s:t,e:t+x.mins,title:x.title,note:x.note,id:x.id});t+=x.mins;
+    const nx=tasks[i+1];
+    if(nx&&nx!==DIN){B.push({k:'break',s:t,e:t+10,title:'Break: stand up, water, stretch'});t+=10}
+  });
+  return t;
+}
+function showDay(date,shows,tasks,pre){
+  const B=[],first=toM(shows[0][0]);let t=first-170;
+  if(pre){t=toM(pre.start);B.push({k:'self',s:t,e:t+pre.wake,title:pre.wakeTitle});t+=pre.wake;t=addTasks(B,t,pre.tasks);}
+  B.push({k:'self',s:t,e:t+60,title:'Get ready for work',note:pre?null:'Wake up here: your one hour to get ready'});t+=60;
+  B.push({k:'travel',s:t,e:t,title:'Leave for work',ms:1});
+  B.push({k:'travel',s:t,e:t+20,title:'Drive to the station'});t+=20;
+  B.push({k:'self',s:t,e:t+30,title:'Eat before call'});t+=30;
+  B.push({k:'work',s:t,e:t+60,title:'Call time'});t+=60;
+  shows.forEach((sh,i)=>{
+    const s=toM(sh[0]);
+    B.push({k:'work',s,e:s+90,title:'Show '+(i+1),note:sh[1]});t=s+90;
+    if(shows[i+1]){const g=toM(shows[i+1][0])-t;B.push({k:'work',s:t,e:t+g,title:'Between shows: snack, reset'});t+=g}
+  });
+  B.push({k:'travel',s:t,e:t+30,title:'Out of costume, head home'});t+=30;
+  B.push({k:'self',s:t,e:t,title:'Home',ms:1});
+  const d=t<=19*60?45:30;
+  B.push({k:'self',s:t,e:t+d,title:d===45?'Dinner + decompress':'Snack + decompress'});t+=d;
+  if(tasks.length)t=addTasks(B,t,tasks);
+  B.push({k:'done',s:t,e:t,title:tasks.length?'Done for today. Wind down for bed':'Done! You finished the semester',ms:1});
+  return{date,type:'show',blocks:B,tasks:[...(pre?pre.tasks:[]),...tasks].filter(x=>x!==DIN)};
+}
+function offDay(date,tasks){
+  const B=[];let t=12*60;
+  B.push({k:'self',s:t,e:t+120,title:'Wake up, shower, eat',note:'Slow start. Laptop stays closed'});t+=120;
+  t=addTasks(B,t,tasks);
+  B.push({k:'done',s:t,e:t,title:'Done for today. The evening is yours',ms:1});
+  return{date,type:'off',blocks:B,tasks:tasks.filter(x=>x!==DIN)};
+}
+
+const DAYS=[
+ showDay('2026-12-05',[['15:30','NPE4 Car W'],['18:30','NPE2 Car 7']],[T('ch2',90,'Ch 2: read + take the Ch 2 quiz'),T('vid',30,'Watch the Lab 2.3.7 YouTube video','Link is in the "Helpful info for week 2" announcement')]),
+ showDay('2026-12-06',[['17:00','NPE3 Car Q'],['19:00','NPE3 Car Q']],[T('lab237',120,'Lab 2.3.7 Navigate the IOS + Lab Report','CLI only: PC Terminal over the console cable. '+LAB)]),
+ offDay('2026-12-07',[T('ch3',90,'Ch 3: read + quiz'),T('lab355',90,'Lab 3.5.5 + Lab Report',LAB),DIN,T('ch4',90,'Ch 4 Wired & Wireless LAN: read + quiz'),T('lab465',90,'Lab 4.6.5 + Lab Report',LAB)]),
+ offDay('2026-12-08',[T('ch5',120,'Ch 5 Number Systems: read + quiz','Practice binary and hex. You need it for Ch 11 + 12'),T('ch6',75,'Ch 6 Data Link Layer: read + quiz'),DIN,T('ch7',75,'Ch 7 Ethernet Switching: read + quiz'),T('lab727',75,'Lab 7.2.7 + Lab Report',LAB)]),
+ showDay('2026-12-09',[['16:30','NPE2 Car 1']],[T('lab737',75,'Lab 7.3.7 + Lab Report',LAB),T('ch8',90,'Ch 8 Network Layer: read + quiz')]),
+ showDay('2026-12-10',[['16:30','NPE2 Car 1']],[T('ch9',75,'Ch 9 Address Resolution: read + quiz'),T('lab913',75,'Lab 9.1.3 Identify MAC and IP Addresses + Lab Report',LAB)]),
+ showDay('2026-12-11',[['16:30','NPE2 Car 3'],['18:30','NPE2 Car 3']],[T('ch10',75,'Ch 10 Basic Router Configuration: read + quiz'),T('catch',45,'Catch-up: finish anything left from earlier days','All caught up? Skip it and rest')]),
+ showDay('2026-12-12',[['15:30','NPE4 Car W'],['18:30','NPE2 Car 1']],[T('lab1014',90,'Lab 10.1.4 Configure Initial Router Settings + Lab Report',LAB)]),
+ showDay('2026-12-13',[['15:30','NPE4 Car W'],['17:30','NPE4 Car W']],[T('ch11',120,'Ch 11 IPv4 Addressing: read (subnetting)','Hardest chapter. Watch the videos, go slow'),T('ch11q',30,'Ch 11 quiz','Too tired? Move it to Monday at 2 PM')]),
+ offDay('2026-12-14',[T('lab1155',120,'Lab 11.5.5 Subnet an IPv4 Network + Lab Report',LAB),T('ch12',90,'Ch 12 IPv6 Addressing: read + quiz'),DIN,T('lab1266',90,'Lab 12.6.6 Configure IPv6 Addressing + Lab Report',LAB),T('ch13',75,'Ch 13 ICMP: read + quiz')]),
+ offDay('2026-12-15',[T('lab1331',75,'Lab 13.3.1 ICMP + Lab Report',LAB),T('ch14',90,'Ch 14 Transport Layer: read + quiz'),T('lab1481',90,'Lab 14.8.1 TCP and UDP Communications + Lab Report',LAB),DIN,T('ch15',75,'Ch 15: read + quiz'),T('ch16',75,'Ch 16: read + quiz')]),
+ showDay('2026-12-16',[['16:30','NPE2 Car 3']],[T('lab1646',90,'Lab 16.4.6 + Lab Report. Last lab!',LAB),T('check',30,'Check Blackboard: every quiz taken, every lab has both files'),T('review',60,'Final review: redo quiz questions you missed','If the final is open, you could take it tonight')]),
+ showDay('2026-12-17',[['16:30','NPE2 Car 3'],['18:30','NPE2 Car 3']],[],{start:'10:30',wake:50,wakeTitle:'Wake up + breakfast',tasks:[T('final',120,'Take the FINAL EXAM','Deadline day. Check when it opens and closes'),T('last',10,'Last check: everything submitted?')]})
+];
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const todayKey=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
+const nowM=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()+n.getSeconds()/60};
+
+let done={};try{done=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){done={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
+const allTasks=DAYS.flatMap(d=>d.tasks);
+const tk=todayKey();
+let sel=DAYS.find(d=>d.date===tk)?tk:(DAYS.find(d=>d.date>tk)||DAYS[DAYS.length-1]).date;
+const $=id=>document.getElementById(id);
+const dayOf=k=>DAYS.find(d=>d.date===k);
+const label=k=>{const d=pd(k);return WD[d.getDay()]+' '+MO[d.getMonth()]+' '+d.getDate()};
+
+function renderDays(){
+  $('days').innerHTML=DAYS.map(d=>{const dt=pd(d.date),n=d.tasks.filter(x=>done[x.id]).length;
+    return `<button type="button" class="day${d.date===sel?' sel':''}${d.date===tk?' today':''}${n===d.tasks.length?' full':''}" data-k="${d.date}"><b>${WD[dt.getDay()]} ${dt.getDate()}</b><span>${d.type==='off'?'Day off':'Shows'} · ${n}/${d.tasks.length}</span></button>`}).join('');
+}
+function renderProg(){
+  const n=allTasks.filter(x=>done[x.id]).length;
+  $('progTxt').textContent=n+' of '+allTasks.length+' tasks done';
+  $('progBar').style.width=(n/allTasks.length*100)+'%';
+}
+function renderDue(){
+  const d=dayOf(sel),last=d.date==='2026-12-17';
+  const rem=d.tasks.filter(x=>!done[x.id]).length;
+  $('dueCard').innerHTML=`<h2>${last?'Due before you leave':'Done by bedtime'}</h2>`+
+    d.tasks.map(x=>`<label class="chk${done[x.id]?' done':''}"><input type="checkbox" data-id="${x.id}"${done[x.id]?' checked':''}><span>${x.title}${x.note?`<small>${x.note}</small>`:''}</span></label>`).join('')+
+    (rem===0?`<div class="allDone">All done for ${label(d.date)}. Nice work.</div>`:'');
+}
+DAYS.forEach(d=>{const w=pd(d.date).getDay();if(w===1||w===3)d.cls={s:17*60+30,e:20*60}});
+function hOf(b){return b.ms?36:Math.max(62,(b.e-b.s)*SCALE)}
+function yAt(bl,n){
+  if(n<=bl[0].s)return 0;const L=bl[bl.length-1];if(n>=L.e)return L.y+L.h;
+  const b=bl.filter(b=>!b.ms).find(b=>n>=b.s&&n<b.e);return b?b.y+(n-b.s)/(b.e-b.s)*b.h:bl.find(b=>b.s>=n).y;
+}
+function renderTL(){
+  const d=dayOf(sel);$('dTitle').textContent=label(d.date)+(d.type==='off'?': day off':': show day');
+  let y=0;d.blocks.forEach(b=>{b.y=y;b.h=hOf(b);y+=b.h});
+  $('tl').innerHTML=d.blocks.map((b,i)=>{
+    const chk=b.id?`<input type="checkbox" data-id="${b.id}" aria-label="Done: ${b.title}"${done[b.id]?' checked':''}>`:'';
+    if(b.ms)return `<div class="row ms m-${b.k}" data-i="${i}" style="height:${b.h}px"><div class="t">${fmt(b.s)}</div><div class="blk"><i class="pin"></i><div class="tt">${b.title}</div></div></div>`;
+    return `<div class="row" data-i="${i}" style="height:${b.h}px"><div class="t">${fmt(b.s)}</div><div class="blk k-${b.k}${b.id&&done[b.id]?' done':''}" style="height:${b.h-3}px">${chk}<div><div class="tt">${b.title}</div><div class="mt">${fmt(b.s)} to ${fmt(b.e)} · ${dur(b.e-b.s)}${b.note?' · '+b.note:''}</div></div></div></div>`;
+  }).join('')+`<div class="nl" id="nl" hidden><span></span></div>`+
+  (d.cls?`<div class="cls" style="top:${yAt(d.blocks,d.cls.s)}px;height:${yAt(d.blocks,d.cls.e)-yAt(d.blocks,d.cls.s)-3}px"><b>Online class</b><span class="nw">${fmt(d.cls.s)}</span> to <span class="nw">${fmt(d.cls.e)}</span><small>Log in and listen while you work${d.type==='show'?'. You\'re at the show until 6:00, so join on your phone once you\'re off stage (not while driving)':''}</small></div>`:'');
+  $('tl').classList.toggle('hascls',!!d.cls);
+  tick();
+}
+function tick(){
+  const isToday=sel===tk,d=dayOf(sel),n=nowM();
+  const nl=$('nl');
+  if(nl){
+    nl.hidden=!isToday;
+    if(isToday){
+      const bl=d.blocks,top=yAt(bl,n);
+      nl.style.top=top+'px';nl.querySelector('span').textContent=fmt(n);
+      document.querySelectorAll('#tl .row').forEach(r=>{const b=bl[r.dataset.i];r.classList.toggle('past',b.e<=n&&!b.ms||b.ms&&b.s<n);r.classList.toggle('cur',!b.ms&&n>=b.s&&n<b.e)});
+    }
+  }
+  renderNow();
+}
+function renderNow(){
+  const n=nowM(),today=dayOf(tk);let h='';
+  if(!today){
+    const nx=DAYS.find(d=>d.date>tk);
+    h=nx?`<div class="lab">Right now</div><div class="nowT big">Rest tonight</div><div class="nowM">The plan starts <b>${label(nx.date)}</b>. First thing: <b>${nx.blocks[0].title.toLowerCase()}</b> at <b class="nw">${fmt(nx.blocks[0].s)}</b>.</div>`
+      :`<div class="lab">Right now</div><div class="nowT big">Semester's done</div><div class="nowM">Go celebrate.</div>`;
+  }else{
+    const bl=today.blocks,cur=bl.filter(b=>!b.ms).find(b=>n>=b.s&&n<b.e),nx=bl.find(b=>b.s>n);
+    if(n<bl[0].s){h=`<div class="lab">Today starts at ${fmt(bl[0].s)}</div><div class="nowT big">${bl[0].title}</div><div class="nowM">in <span class="big nw">${dur(bl[0].s-n)}</span></div>`}
+    else if(cur){const p=(n-cur.s)/(cur.e-cur.s)*100;
+      h=`<div class="lab">Right now · until ${fmt(cur.e)}</div><div class="nowT big">${cur.title}</div><div class="nowM"><span class="big nw">${dur(cur.e-n)}</span> left</div><div class="pbar"><i style="width:${p}%"></i></div>`+
+        (nx?`<div class="next"><span class="lab">Next at ${fmt(nx.s)}</span><br><b>${nx.title}</b></div>`:'')}
+    else if(nx){h=`<div class="lab">Up next at ${fmt(nx.s)}</div><div class="nowT big">${nx.title}</div><div class="nowM">in <span class="big nw">${dur(nx.s-n)}</span></div>`}
+    else{h=`<div class="lab">Today</div><div class="nowT big">You're done for today</div><div class="nowM">Close the laptop. Tomorrow's plan is in the strip below.</div>`}
+    const c=today.cls;
+    if(c&&n>=c.s-30&&n<c.e)h+=`<div class="clsNote">${n<c.s?`Online class starts at <b>${fmt(c.s)}</b>, in ${dur(c.s-n)}. Get logged in.`:`Online class is on until <b>${fmt(c.e)}</b>. Keep it playing.`}</div>`;
+  }
+  $('nowCard').innerHTML=h;
+}
+function renderAll(){renderDays();renderProg();renderDue();renderTL()}
+document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.id;if(!id)return;if(e.target.checked)done[id]=1;else delete done[id];save();renderAll()});
+$('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;sel=b.dataset.k;renderAll()});
+$('jump').addEventListener('click',()=>{if(dayOf(tk)){sel=tk;renderAll();const nl=$('nl');if(nl&&!nl.hidden)nl.scrollIntoView({block:'center',behavior:'smooth'})}else{sel=DAYS.find(d=>d.date>tk)?.date||sel;renderAll()}});
+renderAll();
+const s=document.querySelector('.day.sel');if(s)s.scrollIntoView({inline:'center',block:'nearest'});
+const tmr=setInterval(tick,30000);
+}
+</script>
+</body>
+</html>
